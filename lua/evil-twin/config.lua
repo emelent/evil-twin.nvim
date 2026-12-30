@@ -34,11 +34,14 @@ M.defaults = {
     diff = {
       stage = "<Space>",
       stage_file = "M",
+      discard = "d",
+      discard_file = "D",
       open = { "<CR>", "o" },
       sidebar = "<Esc>",
     },
     tree = {
       stage = { "<Space>", "M" },
+      discard = "d",
       open = { "<CR>", "l", "<Right>" },
       source = "o",
       collapse = { "h", "<Left>" },

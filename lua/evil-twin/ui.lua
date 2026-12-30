@@ -838,8 +838,9 @@ local function next_unstaged(after)
 end
 
 ---Land on the hunk that took the place of the one just staged or unstaged,
----then on the next file with work left.
-local function place_after(path, staged, index)
+---then on the next file with work left. `at` is where to look for that when the
+---file itself is gone from the list.
+local function place_after(path, staged, index, at)
   return function()
     local last
     local n = 0
@@ -856,7 +857,7 @@ local function place_after(path, staged, index)
     end
     local _, i = find_file(path)
     if not staged then
-      return next_unstaged((i or 0) + 1) or next_unstaged(1)
+      return next_unstaged(i and i + 1 or at or 1) or next_unstaged(1)
     end
   end
 end
@@ -905,6 +906,99 @@ local function stage_in_tree()
     toggle_files(r.dir.all, { keep = { dir = r.dir.path } })
   elseif r then
     toggle_files({ r.file }, { keep = { path = r.file.path } })
+  end
+end
+
+---Ask, then run a discard. Open buffers of the repository are read again.
+local function discard(question, fn, opts)
+  if S.writing or S.loading then
+    return
+  end
+  if vim.fn.confirm(question .. "\nThis cannot be undone.", "&Yes\n&No", 2, "Warning") ~= 1 then
+    return
+  end
+  local root = S.root
+  write("Discard failed", function()
+    local res = fn()
+    for _, b in ipairs(api.nvim_list_bufs()) do
+      if api.nvim_buf_is_loaded(b) and vim.startswith(api.nvim_buf_get_name(b), root .. "/") then
+        vim.cmd("silent! checktime " .. b)
+      end
+    end
+    return res
+  end, opts)
+end
+
+---Discard the unstaged changes of files, skipping those where that is impossible.
+local function discard_files(files, name, opts)
+  local todo, new, skipped, why = {}, 0, 0, nil
+  for _, f in ipairs(files) do
+    local blocker = git.discard_blocker(f)
+    if not blocker then
+      todo[#todo + 1] = f
+      new = new + (f.untracked and 1 or 0)
+    elseif f.unstaged or #files == 1 then
+      skipped, why = skipped + 1, f.path .. " " .. blocker
+    end
+  end
+  if #todo == 0 then
+    notify(why or "Nothing unstaged to discard")
+    return
+  end
+  local question
+  if #files == 1 then
+    question = (new == 1 and "Delete the new file %s?" or "Discard all unstaged changes in %s?"):format(name)
+  else
+    question = ("Discard unstaged changes in %s? Files: %d"):format(name, #todo)
+    if new > 0 then
+      question = question .. (", of which %d new and will be deleted"):format(new)
+    end
+    if skipped > 0 then
+      question = question .. (" (%d skipped)"):format(skipped)
+    end
+  end
+  local root = S.root
+  discard(question, function()
+    return git.discard(root, todo)
+  end, opts)
+end
+
+local function discard_in_diff(whole)
+  local row = cursor_row()
+  if not row then
+    return
+  end
+  local sec, hunk = row.sec, row.hunk
+  local file, at = find_file(sec.path)
+  if not whole and sec.staged then
+    notify("This change is staged: unstage it first")
+    return
+  end
+  if not whole and not hunk and row.kind ~= "file" and row.kind ~= "note" then
+    notify("No hunk under the cursor")
+    return
+  end
+  if whole or not hunk or sec.whole or sec.old_mode == "120000" then
+    discard_files({ file }, file.path, { place = place_after(sec.path, false, 1, at) })
+    return
+  end
+  local index = 1
+  for i, h in ipairs(sec.hunks) do
+    index = h == hunk and i or index
+  end
+  local root = S.root
+  discard(("Discard this hunk in %s?"):format(sec.path), function()
+    return git.discard_hunk(root, sec, hunk)
+  end, { place = place_after(sec.path, false, index, at) })
+end
+
+local function discard_in_tree()
+  local r = tree_row()
+  if r and r.dir then
+    local name = r.dir == S.root_node and "the whole repository" or r.dir.path .. "/"
+    discard_files(r.dir.all, name, { keep = { dir = r.dir.path } })
+  elseif r then
+    discard_files({ r.file }, r.file.path, { keep = { path = r.file.path } })
   end
 end
 
@@ -1274,11 +1368,14 @@ local actions = {
   diff = {
     { "stage", "Stage / unstage the hunk", function() stage_in_diff(false) end },
     { "stage_file", "Stage / unstage the whole file", function() stage_in_diff(true) end },
+    { "discard", "Discard the unstaged hunk", function() discard_in_diff(false) end },
+    { "discard_file", "Discard the file's unstaged changes", function() discard_in_diff(true) end },
     { "open", "Open the source at this line (expands ▸ rows)", open_from_diff },
     { "sidebar", "Back to the sidebar", focus_tree },
   },
   tree = {
     { "stage", "Stage / unstage the file or directory", stage_in_tree },
+    { "discard", "Discard unstaged changes in the file or directory", discard_in_tree },
     { "open", "Show only this file, or all from / (folds directories)", function()
       local r = tree_row()
       if r and r.dir == S.root_node then

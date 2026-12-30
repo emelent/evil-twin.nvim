@@ -29,6 +29,8 @@ a throwaway sample repository.
 | `]` / `[` | Next / previous file |
 | `Space` | Stage or unstage the hunk, or the file or folder in the sidebar |
 | `M` | Stage or unstage the whole file |
+| `d` | Discard the unstaged hunk, or the file or folder in the sidebar; asks first |
+| `D` in the diff | Discard all unstaged changes in the file; asks first |
 | `l` / `Enter` in the sidebar | Show only that file's changes; on `/`, show every file's |
 | `Enter` in the diff | Open the source at this line; `:EvilTwin` brings you back |
 | `Esc` | Go from the diff to the sidebar |
@@ -43,7 +45,9 @@ a throwaway sample repository.
 - If `Space` is your leader key, leader mappings don't work inside Evil Twin's
   windows. To get them back, bind `stage` to another key.
 - Staged changes leave the diff. Select their file in the sidebar to see them.
-- New, deleted and binary files are staged whole, not by hunk.
+- New, deleted and binary files are staged and discarded whole, not by hunk.
+- Discarding never touches staged changes; unstage them first. On a new file it
+  deletes the file. It cannot be undone.
 - Diffs over 5000 lines per file stay hidden until you press `Enter` on them.
 - Syntax colours need a Treesitter parser for the language.
 - The cursor is hidden in the sidebar. This needs `termguicolors`.
@@ -89,11 +93,14 @@ keys = {
   diff = {
     stage = "<Space>",
     stage_file = "M",
+    discard = "d",
+    discard_file = "D",
     open = { "<CR>", "o" },
     sidebar = "<Esc>",
   },
   tree = {
     stage = { "<Space>", "M" },
+    discard = "d",
     open = { "<CR>", "l", "<Right>" },
     source = "o",
     collapse = { "h", "<Left>" },

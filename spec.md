@@ -73,6 +73,7 @@ A native Neovim plugin focused on Git diff visualisation, code review, staging, 
 - **Window layout:** a tab of its own. Sidebar on the left; one diff window, or two scroll-bound ones for side-by-side.
 - **Staged and unstaged:** staged changes leave the stream. Navigating to a file reveals them again, below its unstaged ones and under a green file name.
 - **One file or all:** opening a file from the sidebar limits the diff to that file, staged changes included; `]`/`[` and moving in the sidebar then switch file. Opening the `/` row shows all files again. The `/` row does not fold.
+- **Discarding:** `d` discards an unstaged hunk, file or directory, `D` the whole file from the diff. Always asks first, with "No" as the default. Staged changes are never touched; untracked files are deleted.
 - **Hunk navigation:** crosses files and lands on the first changed line.
 - **File tree:** drawn like Lazygit's: a `/` root row, `▼`/`▶` arrows, Git's two status letters, the whole row highlighted. Directories first, by name. Colour alone shows staging: plain is unstaged, amber partly staged, green staged.
 - **Commit message:** a `gitcommit` buffer below the diff. A failed commit brings the message back.
@@ -83,5 +84,4 @@ A native Neovim plugin focused on Git diff visualisation, code review, staging, 
 ## Open questions
 
 - [ ] Staging selected lines rather than whole hunks.
-- [ ] Discarding changes.
 - [ ] Amending the last commit.

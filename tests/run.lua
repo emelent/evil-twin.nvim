@@ -133,6 +133,89 @@ test("stage and unstage a single hunk", function()
   eq(numbered(40, { [5] = "FIVE", [30] = "THIRTY" }), get("a.txt"), "worktree untouched")
 end)
 
+test("discard hunks, files and directories", function()
+  local block = "begin\n  x\n  y\n  z\nend\n"
+  repo({ ["a.txt"] = numbered(40), ["d/b.txt"] = "x\n", ["d/gone.txt"] = "x\n", ["r.txt"] = block:rep(30), ["z.txt"] = "x\n" })
+  put("a.txt", numbered(40, { [5] = "FIVE" }))
+  sh({ "add", "a.txt" })
+  put("a.txt", numbered(40, { [5] = "FIVE", [20] = "TWENTY", [30] = "THIRTY" }))
+  put("d/b.txt", "y\n")
+  put("d/[new].txt", "new\n")
+  put("d/n.txt", "keep\n")
+  vim.uv.fs_unlink(root .. "/d/gone.txt")
+  local lines = vim.split(block:rep(30), "\n")
+  for _ = 1, 25 do
+    table.insert(lines, 1, "new")
+  end
+  local want = table.concat(lines, "\n")
+  lines[98] = "  CHANGED"
+  put("r.txt", table.concat(lines, "\n"))
+  put("z.txt", "ZED\n")
+
+  local answer, asked = 2, {}
+  local confirm = vim.fn.confirm
+  vim.fn.confirm = function(q)
+    asked[#asked + 1] = q
+    return answer
+  end
+  local ok, err = xpcall(function()
+    local s = open()
+    to("THIRTY")
+    press("d")
+    eq(1, #asked)
+    assert(get("a.txt"):find("THIRTY"), "No keeps the change")
+    answer = 1
+    press("d")
+    eq(numbered(40, { [5] = "FIVE", [20] = "TWENTY" }), get("a.txt"), "only that hunk")
+    -- Staged changes are out of reach.
+    to_tree("a.txt")
+    to("FIVE")
+    local n = #asked
+    press("d")
+    eq(n, #asked)
+    eq("This change is staged: unstage it first", notes[#notes])
+    press("D")
+    eq(numbered(40, { [5] = "FIVE" }), get("a.txt"))
+    eq(numbered(40, { [5] = "FIVE" }), sh({ "show", ":a.txt" }), "index untouched")
+    n = #asked
+    to_tree("a.txt")
+    press("d")
+    eq(n, #asked)
+    assert(notes[#notes]:find("is staged"), notes[#notes])
+    -- The right one of many equal blocks.
+    to("CHANGED")
+    press("d")
+    eq(want, get("r.txt"))
+    -- A new file is deleted; the name is not a glob.
+    to_tree("[new].txt")
+    press("d")
+    assert(asked[#asked]:find("Delete the new file"), asked[#asked])
+    eq(nil, vim.uv.fs_stat(root .. "/d/[new].txt"))
+    eq("keep\n", get("d/n.txt"))
+    to_tree(" d")
+    press("d")
+    assert(asked[#asked]:find("Files: 3, of which 1 new"), asked[#asked])
+    eq("x\n", get("d/b.txt"))
+    eq("x\n", get("d/gone.txt"))
+    eq(nil, vim.uv.fs_stat(root .. "/d/n.txt"))
+    local buf = vim.fn.bufadd(root .. "/z.txt")
+    vim.fn.bufload(buf)
+    to("ZED")
+    press("d")
+    eq({ "x" }, vim.api.nvim_buf_get_lines(buf, 0, -1, false), "open buffer is read again")
+    eq("x\n", get("z.txt"))
+    eq("r.txt", s.current)
+    to_tree("/")
+    press("d")
+    eq({ ["a.txt"] = "staged" }, files())
+    eq(block:rep(30), get("r.txt"))
+    press("d")
+    eq("a.txt is staged: unstage it first", notes[#notes])
+  end, debug.traceback)
+  vim.fn.confirm = confirm
+  assert(ok, err)
+end)
+
 test("staged work leaves the diff until its file is selected", function()
   repo({ ["a.txt"] = numbered(60), ["b.txt"] = "x\n", ["c.txt"] = "x\n" })
   put("a.txt", numbered(60, { [5] = "FIVE", [50] = "FIFTY" }))

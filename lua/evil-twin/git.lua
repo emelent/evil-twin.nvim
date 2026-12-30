@@ -351,15 +351,16 @@ local function header_path(prefix, path)
   return '"' .. s .. '"', ""
 end
 
----A patch holding a single hunk of a section.
-function M.hunk_patch(sec, hunk)
+---A patch holding a single hunk of a section. `reverse` when it will be
+---applied backwards, to the side that already has the change.
+function M.hunk_patch(sec, hunk, reverse)
   local a, ta = header_path("a/", sec.path)
   local b, tb = header_path("b/", sec.path)
   local os, ns = hunk.old_start, hunk.new_start
   -- Git looks for the hunk near its target line. The other hunks are not part
   -- of this patch, so their offset has to go or a repeated block could match.
   if hunk.old_count > 0 and hunk.new_count > 0 then
-    if sec.staged then
+    if reverse then
       os = ns
     else
       ns = os
@@ -382,8 +383,32 @@ function M.toggle_hunk(root, sec, hunk)
     args[#args + 1] = "--reverse"
   end
   args[#args + 1] = "-"
-  return M.run(root, args, { stdin = M.hunk_patch(sec, hunk), write = true })
+  return M.run(root, args, { stdin = M.hunk_patch(sec, hunk, sec.staged), write = true })
 end
+
+---async: undo one unstaged hunk in the working tree.
+function M.discard_hunk(root, sec, hunk)
+  return M.run(root, { "apply", "--reverse", "--whitespace=nowarn", "-" }, {
+    stdin = M.hunk_patch(sec, hunk, true), write = true,
+  })
+end
+
+---Why the unstaged changes of a file cannot be discarded, or nil when they can.
+function M.discard_blocker(file)
+  local sec = file.unstaged
+  if not sec then
+    return "is staged: unstage it first"
+  elseif file.conflict then
+    return "has a merge conflict"
+  elseif sec.old_mode == "160000" or sec.new_mode == "160000" then
+    return "is a submodule"
+  elseif file.untracked then
+    return vim.endswith(file.path, "/") and "is a nested repository" or nil
+  elseif sec.status ~= "M" and sec.status ~= "D" and sec.status ~= "T" then
+    return "was added with git add -N: stage or reset it first"
+  end
+end
+
 
 local PATHS = { "--pathspec-from-file=-", "--pathspec-file-nul" }
 
@@ -394,6 +419,30 @@ function M.stage(root, files)
     paths[#paths + 1] = f.path
   end
   return M.run(root, vim.list_extend({ "add", "-A" }, PATHS), { stdin = table.concat(paths, "\0"), write = true })
+end
+
+---async: put files back to their staged or committed state; delete new ones.
+function M.discard(root, files)
+  local paths, new = {}, {}
+  for _, f in ipairs(files) do
+    table.insert(f.untracked and new or paths, f.path)
+  end
+  if #paths > 0 then
+    local res = M.run(root, vim.list_extend({ "restore", "--worktree" }, PATHS), {
+      stdin = table.concat(paths, "\0"), write = true,
+    })
+    if res.code ~= 0 then
+      return res
+    end
+  end
+  local errors = {}
+  for _, p in ipairs(new) do
+    local ok, err = vim.uv.fs_unlink(root .. "/" .. p)
+    if not ok then
+      errors[#errors + 1] = err
+    end
+  end
+  return { code = #errors > 0 and 1 or 0, stdout = "", stderr = table.concat(errors, "\n") }
 end
 
 ---async: unstage whole files.
