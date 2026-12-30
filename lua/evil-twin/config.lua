@@ -22,7 +22,7 @@ M.defaults = {
       next_file = "]",
       prev_file = "[",
       toggle_sidebar = "f",
-      focus = "<Tab>",
+      focus = { "<Tab>", ";" },
       split = "s",
       full_file = "F",
       tree_flat = "t",
@@ -35,7 +35,7 @@ M.defaults = {
       stage = "<Space>",
       stage_file = "M",
       open = { "<CR>", "o" },
-      sidebar = { "<Esc>", "H" },
+      sidebar = "<Esc>",
     },
     tree = {
       stage = { "<Space>", "M" },

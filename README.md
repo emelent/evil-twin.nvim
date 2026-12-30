@@ -31,8 +31,8 @@ a throwaway sample repository.
 | `M` | Stage or unstage the whole file |
 | `l` / `Enter` in the sidebar | Show only that file's changes; on `/`, show every file's |
 | `Enter` in the diff | Open the source at this line; `:EvilTwin` brings you back |
-| `Esc` / `H` | Go from the diff to the sidebar |
-| `Tab` | Switch sides |
+| `Esc` | Go from the diff to the sidebar |
+| `;` / `Tab` | Switch between the sidebar and the diff |
 | `f` | Show or hide the sidebar |
 | `s` / `F` | Side-by-side / full file |
 | `c` | Commit |
@@ -51,7 +51,61 @@ a throwaway sample repository.
 ## Options
 
 Pass options through `opts`. See [`config.lua`](lua/evil-twin/config.lua) for
-all of them, including keys.
+all of them.
+
+To change keys, set only the ones you want; the rest keep their defaults. Each
+action takes a key, a list of keys, or `false` to unbind it:
+
+```lua
+opts = {
+  keys = {
+    common = { focus = ";", quit = { "q", "<C-c>" } }, -- diff and sidebar
+    diff = { stage = "<CR>", open = "o" },
+    tree = { collapse_all = false },
+  },
+}
+```
+
+`?` shows the keys in use. These are all the actions and their defaults:
+
+```lua
+keys = {
+  -- Both the diff and the sidebar.
+  common = {
+    next_hunk = "J",
+    prev_hunk = "K",
+    next_file = "]",
+    prev_file = "[",
+    toggle_sidebar = "f",
+    focus = { "<Tab>", ";" },
+    split = "s",
+    full_file = "F",
+    tree_flat = "t",
+    commit = "c",
+    refresh = "R",
+    help = "?",
+    quit = "q",
+  },
+  diff = {
+    stage = "<Space>",
+    stage_file = "M",
+    open = { "<CR>", "o" },
+    sidebar = "<Esc>",
+  },
+  tree = {
+    stage = { "<Space>", "M" },
+    open = { "<CR>", "l", "<Right>" },
+    source = "o",
+    collapse = { "h", "<Left>" },
+    collapse_all = "H",
+    expand_all = "L",
+  },
+  commit = {
+    submit = "<C-s>",
+    cancel = "q",
+  },
+}
+```
 
 ## Tests
 
