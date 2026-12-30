@@ -35,7 +35,7 @@ M.defaults = {
       stage = "<Space>",
       stage_file = "M",
       open = { "<CR>", "o" },
-      sidebar = "<Esc>",
+      sidebar = { "<Esc>", "H" },
     },
     tree = {
       stage = { "<Space>", "M" },

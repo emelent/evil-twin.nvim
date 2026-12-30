@@ -31,7 +31,8 @@ a throwaway sample repository.
 | `M` | Stage or unstage the whole file |
 | `l` / `Enter` in the sidebar | Show only that file's changes; on `/`, show every file's |
 | `Enter` in the diff | Open the source at this line; `:EvilTwin` brings you back |
-| `Esc` / `Tab` | Go to the sidebar / switch sides |
+| `Esc` / `H` | Go from the diff to the sidebar |
+| `Tab` | Switch sides |
 | `f` | Show or hide the sidebar |
 | `s` / `F` | Side-by-side / full file |
 | `c` | Commit |
