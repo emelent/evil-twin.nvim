@@ -64,8 +64,7 @@ end
 ---staged and unfolds when it stops being so; in between, what the user did
 ---by hand is kept.
 function M.update_folds(folds, root)
-  -- The root row only folds by hand: folding it would hide everything.
-  local seen = { [""] = folds[""] or { closed = false } }
+  local seen = {}
   local function walk(node)
     for _, d in ipairs(node.dirs) do
       local staged = d.state == "staged"
@@ -83,11 +82,16 @@ function M.update_folds(folds, root)
 end
 
 ---Visible rows: { dir = node, closed } or { file = file }, with depth and name.
+---The first row is the root, which stands for all changes and never folds.
 function M.rows(root, folds, flat)
   local out = {}
+  if #root.all == 0 then
+    return out
+  end
+  out[1] = { dir = root, name = "/", depth = 0, closed = false }
   if flat then
     for _, f in ipairs(M.ordered(root)) do
-      out[#out + 1] = { file = f, name = f.path, depth = 0 }
+      out[#out + 1] = { file = f, name = f.path, depth = 1 }
     end
     return out
   end
@@ -108,13 +112,7 @@ function M.rows(root, folds, flat)
       out[#out + 1] = { file = f.file, name = f.name, depth = depth }
     end
   end
-  if #root.all > 0 then
-    local closed = folds[""].closed
-    out[1] = { dir = root, name = "/", depth = 0, closed = closed }
-    if not closed then
-      walk(root, 1)
-    end
-  end
+  walk(root, 1)
   return out
 end
 

@@ -362,7 +362,7 @@ local function tree_line(path)
     if r.file and r.file.path == path then
       return i
     end
-    if r.dir and r.closed and (r.dir.path == "" or vim.startswith(path, r.dir.path .. "/")) then
+    if r.dir and r.closed and vim.startswith(path, r.dir.path .. "/") then
       best = i
     end
   end
@@ -633,6 +633,9 @@ local function render(place)
   S.view = rowlib.build(S.files, {
     split = split,
     hidden = function(sec)
+      if S.only then
+        return sec.path ~= S.only
+      end
       return sec.staged and sec.path ~= S.revealed
     end,
     max_lines = config.options.max_lines,
@@ -666,9 +669,21 @@ local function render(place)
   status_lines()
 end
 
+---Limit the diff to one file, staged changes included, or show all files (nil).
+local function show_only(path)
+  if S.only ~= path then
+    S.only, S.revealed = path, path
+    render()
+  end
+end
+
 ---Staged changes are left out of the diff, except those of the file the user
----last navigated to.
+---last navigated to. When the diff is limited to one file, switch to this one.
 function M.reveal(path)
+  if S.only then
+    show_only(path)
+    return
+  end
   if S.revealed == path then
     return
   end
@@ -723,6 +738,13 @@ local function reload(s, opts)
     return
   end
   s.files = files
+  local only = s.only
+  s.only = nil -- back to all files when this one has no changes left
+  for _, f in ipairs(files) do
+    if f.path == only then
+      s.only = only
+    end
+  end
   s.signature, s.branch, s.root_node = data.signature, data.branch, root
   s.folds = treelib.update_folds(s.folds, root)
   render(opts.place)
@@ -1257,13 +1279,17 @@ local actions = {
   },
   tree = {
     { "stage", "Stage / unstage the file or directory", stage_in_tree },
-    { "open", "Go to the diff / fold or unfold the directory", function()
+    { "open", "Show only this file, or all from / (folds directories)", function()
       local r = tree_row()
-      if r and r.dir then
+      if r and r.dir == S.root_node then
+        show_only(nil)
+        goto_row(1, { top = true })
+        api.nvim_set_current_win(S.win_main)
+      elseif r and r.dir then
         S.folds[r.dir.path].closed = not r.closed
         render_tree({ dir = r.dir.path })
       elseif r then
-        M.reveal(r.file.path)
+        show_only(r.file.path)
         goto_file(r.file.path)
         api.nvim_set_current_win(S.win_main)
       end
@@ -1281,7 +1307,7 @@ local actions = {
       if not r then
         return
       end
-      if r.dir and not r.closed then
+      if r.dir and r.dir ~= S.root_node and not r.closed then
         S.folds[r.dir.path].closed = true
         render_tree({ dir = r.dir.path })
         return
@@ -1294,8 +1320,8 @@ local actions = {
       end
     end },
     { "collapse_all", "Fold every directory", function()
-      for path, f in pairs(S.folds) do
-        f.closed = path ~= ""
+      for _, f in pairs(S.folds) do
+        f.closed = true
       end
       render_tree()
     end },

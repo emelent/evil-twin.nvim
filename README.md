@@ -29,7 +29,8 @@ a throwaway sample repository.
 | `]` / `[` | Next / previous file |
 | `Space` | Stage or unstage the hunk, or the file or folder in the sidebar |
 | `M` | Stage or unstage the whole file |
-| `Enter` | Open the source at this line; `:EvilTwin` brings you back |
+| `l` / `Enter` in the sidebar | Show only that file's changes; on `/`, show every file's |
+| `Enter` in the diff | Open the source at this line; `:EvilTwin` brings you back |
 | `Esc` / `Tab` | Go to the sidebar / switch sides |
 | `f` | Show or hide the sidebar |
 | `s` / `F` | Side-by-side / full file |
