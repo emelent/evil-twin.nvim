@@ -55,3 +55,9 @@ all of them, including keys.
 ## Tests
 
 `make test`
+
+## Versions
+
+Every commit pushed to `main` gets a version tag from a GitHub Action. It
+raises the patch version, unless the commit message contains `[minor]` or
+`[major]`.
