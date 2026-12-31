@@ -21,7 +21,7 @@ end
 ---Byte ranges that differ between two lines, or nil when they have too little
 ---in common for word highlights to help.
 function M.words(old, new)
-  if #old > 500 or #new > 500 or old == new then
+  if old == "" or new == "" or #old > 500 or #new > 500 or old == new then
     return nil
   end
   local a, pa = tokens(old)

@@ -320,6 +320,16 @@ test("changed words are marked above the row colour", function()
   eq({ EvilTwinAdd = { 0, 0, 10 }, EvilTwinAddWord = { 10, 11, 200 } }, got)
 end)
 
+test("blank lines that got text, and the reverse", function()
+  repo({ ["a.txt"] = "one\n\nthree\nfour\n" })
+  put("a.txt", "one\ntwo\nthree\n\n")
+  open()
+  to("two")
+  local words = require("evil-twin.rows").words
+  eq(nil, words("", "text"))
+  eq(nil, words("text", ""))
+end)
+
 test("no newline at end of file, CRLF and odd names", function()
   repo({ ["no nl.txt"] = "a\nb", ["cr.txt"] = "a\r\nb\r\n", ['q"uo\te.txt'] = "x\n", ["[ab].txt"] = "x\n", ["a.txt"] = "x\n", ["é/ü.txt"] = "x\n" })
   put("no nl.txt", "a\nc")
