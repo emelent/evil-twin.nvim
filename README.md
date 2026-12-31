@@ -38,6 +38,7 @@ a throwaway sample repository.
 | `f` | Show or hide the sidebar |
 | `s` / `F` | Side-by-side / full file |
 | `c` | Commit |
+| `P` | Push the current branch to its remote |
 | `?` / `q` | All keys / close |
 
 ## Quirks
@@ -48,6 +49,9 @@ a throwaway sample repository.
 - New, deleted and binary files are staged and discarded whole, not by hunk.
 - Discarding never touches staged changes; unstage them first. On a new file it
   deletes the file. It cannot be undone.
+- `P` pushes to the remote Git has configured for the branch, else the only
+  remote, else `origin`. The branch keeps its name there, even if it tracks one
+  with another name. It never forces.
 - Diffs over 5000 lines per file stay hidden until you press `Enter` on them.
 - Syntax colours need a Treesitter parser for the language.
 - The cursor is hidden in the sidebar. This needs `termguicolors`.
@@ -86,6 +90,7 @@ keys = {
     full_file = "F",
     tree_flat = "t",
     commit = "c",
+    push = "P",
     refresh = "R",
     help = "?",
     quit = "q",

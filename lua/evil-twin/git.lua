@@ -24,6 +24,7 @@ local function start(root, args, opts, cb)
     cwd = root,
     stdin = opts.stdin,
     text = false,
+    detach = opts.detach,
     env = { GIT_OPTIONAL_LOCKS = opts.write and "1" or "0", GIT_TERMINAL_PROMPT = "0" },
   }, vim.schedule_wrap(cb))
   if not ok then
@@ -463,6 +464,37 @@ end
 ---async: commit the index.
 function M.commit(root, message)
   return M.run(root, { "-c", "core.commentChar=#", "commit", "--cleanup=strip", "-F", "-" }, { stdin = message, write = true })
+end
+
+---async: the remote to push a branch to: the one set for it in Git's
+---configuration, else the only one, else origin.
+local function push_remote(root, branch)
+  -- Covers branch.<name>.pushRemote, remote.pushDefault and branch.<name>.remote.
+  local res = M.run(root, { "for-each-ref", "--format=%(push:remotename)", "refs/heads/" .. branch })
+  local name = vim.trim(res.stdout)
+  -- "." means the branch tracks another local branch.
+  if res.code == 0 and name ~= "" and name ~= "." then
+    return name
+  end
+  local remotes = vim.split(vim.trim(M.run(root, { "remote" }).stdout), "\n", { plain = true })
+  return #remotes == 1 and remotes[1] ~= "" and remotes[1] or "origin"
+end
+
+---async: push the current branch under its own name. Also returns the branch
+---and the remote.
+function M.push(root)
+  local head = M.run(root, { "branch", "--show-current" })
+  if head.code ~= 0 then
+    return head
+  end
+  local branch = vim.trim(head.stdout)
+  if branch == "" then
+    return { code = 1, stdout = "", stderr = "Not on a branch: HEAD is detached" }
+  end
+  local remote = push_remote(root, branch)
+  -- Detached from the terminal, so ssh fails instead of asking for a
+  -- passphrase on top of Neovim's screen.
+  return M.run(root, { "push", remote, branch }, { write = true, detach = true }), branch, remote
 end
 
 return M

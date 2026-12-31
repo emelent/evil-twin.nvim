@@ -1338,6 +1338,29 @@ local function open_commit(draft)
   end
 end
 
+------------------------------------------------------------------------- push
+
+local function push()
+  local s = S
+  if s.pushing then
+    notify("Still pushing…")
+    return
+  end
+  s.pushing = true
+  notify("Pushing…")
+  git.async(function()
+    local res, branch, remote = git.push(s.root)
+    s.pushing = false
+    if res.code ~= 0 then
+      fail("Push failed", git.message(res))
+    elseif res.stderr:find("Everything up-to-date", 1, true) then
+      notify(("Nothing to push: %s already has %s"):format(remote, branch))
+    else
+      notify(("Pushed %s to %s"):format(branch, remote))
+    end
+  end)
+end
+
 ------------------------------------------------------------------------- keys
 
 local actions = {
@@ -1361,6 +1384,7 @@ local actions = {
       render_tree()
     end },
     { "commit", "Commit what is staged", function() open_commit() end },
+    { "push", "Push the current branch", push },
     { "refresh", "Refresh", function() refresh({ force = true }) end },
     { "help", "This help", function() M.help() end },
     { "quit", "Close Evil Twin", function() M.close() end },

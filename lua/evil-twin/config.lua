@@ -27,6 +27,7 @@ M.defaults = {
       full_file = "F",
       tree_flat = "t",
       commit = "c",
+      push = "P",
       refresh = "R",
       help = "?",
       quit = "q",

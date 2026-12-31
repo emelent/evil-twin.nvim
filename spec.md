@@ -63,7 +63,7 @@ A native Neovim plugin focused on Git diff visualisation, code review, staging, 
 ## Out of initial scope
 
 - Branch and remote management.
-- Fetching, pulling and pushing.
+- Fetching and pulling; pushing anything but the current branch.
 - Rebasing, merge management and stash management.
 
 ## Decisions in the first implementation
@@ -77,6 +77,7 @@ A native Neovim plugin focused on Git diff visualisation, code review, staging, 
 - **Hunk navigation:** crosses files and lands on the first changed line.
 - **File tree:** drawn like Lazygit's: a `/` root row, `▼`/`▶` arrows, Git's two status letters, the whole row highlighted. Directories first, by name. Colour alone shows staging: plain is unstaged, amber partly staged, green staged.
 - **Commit message:** a `gitcommit` buffer below the diff. A failed commit brings the message back.
+- **Pushing:** `P` runs `git push <remote> <current branch>`. The remote is the one Git has configured for the branch, else the only one, else `origin`. No confirmation, never forces and does not set an upstream.
 - **Special files:** renamed, binary, empty, mode-only, submodule and untracked files are shown with a note and staged whole.
 - **Architecture:** Lua, no dependencies, Neovim 0.11 or newer. The `git` command line does all Git work, asynchronously.
 - **Tests:** headless Neovim against temporary repositories (`make test`).
